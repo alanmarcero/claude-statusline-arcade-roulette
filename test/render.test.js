@@ -280,6 +280,26 @@ test('render keeps the row width when an actor or the field edge covers half of 
   assert.ok(rows.every((row, frame) => columns(row) === 54 - (frame % 3)))
 })
 
+test('render strips control characters and escape sequences from stdin text before coloring it', () => {
+  const hostile = {
+    ...INPUT,
+    version: '2.5.0\r\u001b[2J',
+    model: { display_name: 'Opus\u001b]0;owned\u0007\u001b[31mPwn 5.5' },
+  }
+
+  const output = render(hostile, { ...OPTIONS, effort: 'xhigh\u001b[8m' })
+  const shown = output.replace(ANSI, '')
+
+  assert.equal(output.includes('\u001b[2J'), false)
+  assert.equal(output.includes('\u001b]'), false)
+  assert.equal(output.includes('\u0007'), false)
+  assert.equal(output.includes('\r'), false)
+  assert.equal(output.includes('\u001b[8m'), false)
+  assert.equal(output.includes('\u001b[31m'), false)
+  assert.match(shown, /^CLAUDE v2\.5\.0 +OpusPwn 5\.5 1M context 60% left/m)
+  assert.match(shown.split('\n')[7], /xhigh/)
+})
+
 test('render shows the title, limits and effort, with each limit beside its sprite from the cast', () => {
   const lines = rowsOf({})
 
